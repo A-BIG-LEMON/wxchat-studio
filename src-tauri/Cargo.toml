@@ -1,0 +1,36 @@
+[package]
+name = "wxchat-studio"
+version = "2.0.0"
+description = "WxChat Studio — local-first iOS WeChat chat mockup generator"
+authors = ["WxChat Studio"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "wxchat_studio_lib"
+# Windows desktop only: an rlib is all the binary and the tests need.
+# Keeping cdylib here makes GNU/rust-lld try to link an unneeded DLL whose
+# 65,535 export limit Tauri's generated command tables exceed.
+crate-type = ["rlib"]
+
+[[bin]]
+name = "wxchat-studio"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"

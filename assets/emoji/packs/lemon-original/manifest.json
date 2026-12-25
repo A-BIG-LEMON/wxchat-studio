@@ -1,0 +1,329 @@
+{
+  "id": "lemon-original",
+  "name": "小柠檬原创表情",
+  "version": "1.0.0",
+  "author": "微聊工坊",
+  "license": "MIT (original artwork created for this project)",
+  "description": "为微聊工坊手绘的原创表情包，不包含任何第三方或微信专有素材。",
+  "categories": [
+    {
+      "id": "faces",
+      "name": "笑脸",
+      "icon": "smile"
+    },
+    {
+      "id": "lemon",
+      "name": "小柠檬",
+      "icon": "lemon"
+    },
+    {
+      "id": "reactions",
+      "name": "回应",
+      "icon": "heart"
+    },
+    {
+      "id": "objects",
+      "name": "日常",
+      "icon": "star"
+    }
+  ],
+  "items": [
+    {
+      "id": "smile",
+      "name": "微笑",
+      "categoryId": "faces",
+      "keywords": [
+        "开心",
+        "你好",
+        "微笑"
+      ],
+      "file": "faces/smile.svg"
+    },
+    {
+      "id": "grin",
+      "name": "大笑",
+      "categoryId": "faces",
+      "keywords": [
+        "哈哈",
+        "开心",
+        "大笑"
+      ],
+      "file": "faces/grin.svg"
+    },
+    {
+      "id": "love",
+      "name": "爱心眼",
+      "categoryId": "faces",
+      "keywords": [
+        "喜欢",
+        "爱了",
+        "心动"
+      ],
+      "file": "faces/love.svg"
+    },
+    {
+      "id": "wow",
+      "name": "惊讶",
+      "categoryId": "faces",
+      "keywords": [
+        "天呐",
+        "震惊",
+        "哇"
+      ],
+      "file": "faces/wow.svg"
+    },
+    {
+      "id": "sad",
+      "name": "委屈",
+      "categoryId": "faces",
+      "keywords": [
+        "难过",
+        "求安慰",
+        "委屈"
+      ],
+      "file": "faces/sad.svg"
+    },
+    {
+      "id": "cry",
+      "name": "泪奔",
+      "categoryId": "faces",
+      "keywords": [
+        "哭了",
+        "呜呜",
+        "泪奔"
+      ],
+      "file": "faces/cry.svg"
+    },
+    {
+      "id": "angry",
+      "name": "生气",
+      "categoryId": "faces",
+      "keywords": [
+        "气气",
+        "哼",
+        "生气"
+      ],
+      "file": "faces/angry.svg"
+    },
+    {
+      "id": "sleepy",
+      "name": "困困",
+      "categoryId": "faces",
+      "keywords": [
+        "好困",
+        "睡觉",
+        "累了"
+      ],
+      "file": "faces/sleepy.svg"
+    },
+    {
+      "id": "hello",
+      "name": "你好呀",
+      "categoryId": "lemon",
+      "keywords": [
+        "打招呼",
+        "嗨",
+        "你好"
+      ],
+      "file": "lemon/hello.svg"
+    },
+    {
+      "id": "ok",
+      "name": "收到",
+      "categoryId": "lemon",
+      "keywords": [
+        "好的",
+        "没问题",
+        "收到"
+      ],
+      "file": "lemon/ok.svg"
+    },
+    {
+      "id": "thanks",
+      "name": "谢谢",
+      "categoryId": "lemon",
+      "keywords": [
+        "感谢",
+        "爱你",
+        "谢谢"
+      ],
+      "file": "lemon/thanks.svg"
+    },
+    {
+      "id": "cheer",
+      "name": "加油",
+      "categoryId": "lemon",
+      "keywords": [
+        "冲",
+        "打气",
+        "努力"
+      ],
+      "file": "lemon/cheer.svg"
+    },
+    {
+      "id": "offwork",
+      "name": "下班啦",
+      "categoryId": "lemon",
+      "keywords": [
+        "下班",
+        "溜了",
+        "周末"
+      ],
+      "file": "lemon/offwork.svg"
+    },
+    {
+      "id": "fish",
+      "name": "摸鱼中",
+      "categoryId": "lemon",
+      "keywords": [
+        "摸鱼",
+        "划水",
+        "上班"
+      ],
+      "file": "lemon/fish.svg"
+    },
+    {
+      "id": "night",
+      "name": "晚安",
+      "categoryId": "lemon",
+      "keywords": [
+        "睡觉",
+        "好梦",
+        "晚安"
+      ],
+      "file": "lemon/night.svg"
+    },
+    {
+      "id": "speechless",
+      "name": "无语",
+      "categoryId": "lemon",
+      "keywords": [
+        "无语",
+        "服了",
+        "沉默"
+      ],
+      "file": "lemon/speechless.svg"
+    },
+    {
+      "id": "ok",
+      "name": "好滴",
+      "categoryId": "reactions",
+      "keywords": [
+        "好的",
+        "可以",
+        "没问题"
+      ],
+      "file": "reactions/ok.svg"
+    },
+    {
+      "id": "received",
+      "name": "收到啦",
+      "categoryId": "reactions",
+      "keywords": [
+        "收到",
+        "明白",
+        "好"
+      ],
+      "file": "reactions/received.svg"
+    },
+    {
+      "id": "thanks",
+      "name": "谢谢啦",
+      "categoryId": "reactions",
+      "keywords": [
+        "谢谢",
+        "感谢",
+        "爱心"
+      ],
+      "file": "reactions/thanks.svg"
+    },
+    {
+      "id": "online",
+      "name": "在吗",
+      "categoryId": "reactions",
+      "keywords": [
+        "在吗",
+        "在不在",
+        "呼叫"
+      ],
+      "file": "reactions/online.svg"
+    },
+    {
+      "id": "666",
+      "name": "666",
+      "categoryId": "reactions",
+      "keywords": [
+        "棒",
+        "厉害",
+        "666"
+      ],
+      "file": "reactions/666.svg"
+    },
+    {
+      "id": "bye",
+      "name": "告辞",
+      "categoryId": "reactions",
+      "keywords": [
+        "再见",
+        "溜了",
+        "告辞"
+      ],
+      "file": "reactions/bye.svg"
+    },
+    {
+      "id": "milktea",
+      "name": "奶茶续命",
+      "categoryId": "objects",
+      "keywords": [
+        "奶茶",
+        "快乐",
+        "喝"
+      ],
+      "file": "objects/milktea.svg"
+    },
+    {
+      "id": "coffee",
+      "name": "来杯咖啡",
+      "categoryId": "objects",
+      "keywords": [
+        "咖啡",
+        "上班",
+        "提神"
+      ],
+      "file": "objects/coffee.svg"
+    },
+    {
+      "id": "flower",
+      "name": "送你小花",
+      "categoryId": "objects",
+      "keywords": [
+        "花",
+        "感谢",
+        "喜欢"
+      ],
+      "file": "objects/flower.svg"
+    },
+    {
+      "id": "gift",
+      "name": "惊喜来袭",
+      "categoryId": "objects",
+      "keywords": [
+        "礼物",
+        "惊喜",
+        "生日"
+      ],
+      "file": "objects/gift.svg"
+    },
+    {
+      "id": "star",
+      "name": "闪亮登场",
+      "categoryId": "objects",
+      "keywords": [
+        "星星",
+        "厉害",
+        "棒"
+      ],
+      "file": "objects/star.svg"
+    }
+  ]
+}

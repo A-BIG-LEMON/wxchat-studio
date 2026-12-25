@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><defs>
+<linearGradient id="cup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6b0"/><stop offset="1" stop-color="#ef9a62"/></linearGradient>
+<linearGradient id="milktea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d6a4"/><stop offset="1" stop-color="#d89b62"/></linearGradient>
+<linearGradient id="coff" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c9"/><stop offset="1" stop-color="#ffc36b"/></linearGradient>
+<linearGradient id="giftbox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a9c"/><stop offset="1" stop-color="#ec436a"/></linearGradient>
+<linearGradient id="starg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8a9"/><stop offset="1" stop-color="#ffc23d"/></linearGradient></defs><g transform="translate(0 -13)">
+<rect x="37" y="69" width="86" height="66" rx="8" fill="url(#giftbox)" stroke="#952548" stroke-width="4.5"/>
+<rect x="29" y="52" width="102" height="23" rx="7" fill="#ff718d" stroke="#952548" stroke-width="4.5"/>
+<rect x="73" y="52" width="14" height="83" fill="#ffe285" stroke="#a76d1e" stroke-width="2.5"/>
+<path d="M80 52 C57 50 41 24 60 22 C78 20 81 43 80 52Z" fill="#ffe285" stroke="#a76d1e" stroke-width="4" stroke-linejoin="round"/><path d="M80 52 C103 50 119 24 100 22 C82 20 79 43 80 52Z" fill="#ffe285" stroke="#a76d1e" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="80" cy="53" r="8" fill="#ffc747" stroke="#a76d1e" stroke-width="3"/>
+<path d="M121 44 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4Z" fill="#fff3a6"/><path d="M34 93 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2Z" fill="#fff3a6"/>
+</g><g><rect x="24" y="132" width="112" height="27" rx="13.5" fill="#fffdf7" stroke="#6b4713" stroke-width="2.4"/><text x="80" y="151.7" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="18.5" font-weight="900" fill="#952548">惊喜来袭</text></g></svg>

@@ -1,0 +1,30 @@
+# Dependencies and generated frontend output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Rust / Tauri build caches and generated schemas
+src-tauri/target/
+src-tauri/target-*/
+src-tauri/gen/
+
+# Local portable Rust/GNU build environment (kept on disk for development, never committed)
+.toolchain/
+
+# Test output, screenshots, debug logs and release binaries
+artifacts/
+test-results/
+playwright-report/
+*.log
+release/
+
+# Local machine state and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
