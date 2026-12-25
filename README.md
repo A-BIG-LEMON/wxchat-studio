@@ -1,4 +1,4 @@
-# 微聊工坊 · WxChat Studio v2.0.0
+# 微聊工坊 · WxChat Studio
 
 一款本地优先、面向 Windows x64 的 iOS 微信聊天界面模拟与聊天场景生成工具。用于短视频创作、影视剧情设计、聊天界面演示、随机人物/背景设定与娱乐内容制作。Rust + Tauri 2 负责桌面外壳与本地项目/PNG 文件读写，React + TypeScript 负责实时编辑与 iOS 风格渲染；预览与导出共用同一个 `.phone-screen` 组件。
 
