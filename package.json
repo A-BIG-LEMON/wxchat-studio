@@ -1,8 +1,9 @@
 {
   "name": "wxchat-studio",
   "private": true,
-  "version": "2.0.0",
+  "version": "1.2.1",
   "description": "微聊工坊 — 本地优先的 iOS 微信聊天界面模拟生成器（Tauri 2 + Rust + React）",
+  "author": "A-BIG-LEMON, DeepSeek",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",

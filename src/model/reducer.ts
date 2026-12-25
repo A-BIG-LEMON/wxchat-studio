@@ -50,6 +50,8 @@ export type ProjectAction =
   | { type: 'message/add'; message: Message; afterId?: string }
   | { type: 'message/update'; id: string; patch: Record<string, unknown> }
   | { type: 'message/delete'; id: string }
+  | { type: 'message/clear' }
+  | { type: 'message/restore'; messages: Message[] }
   | { type: 'message/reorder'; id: string; toIndex: number }
   | { type: 'message/duplicate'; id: string; newId: string }
   | { type: 'category/add'; category: StickerCategory }
@@ -337,6 +339,17 @@ function projectReducerInner(project: Project, action: ProjectAction): Project {
     case 'message/delete': {
       if (!project.messages.some((m) => m.id === action.id)) return project;
       return { ...project, messages: project.messages.filter((m) => m.id !== action.id) };
+    }
+    case 'message/clear': {
+      // Only the transcript is cleared. Participants, theme, assets and the rest of the project stay as they are.
+      if (project.messages.length === 0) return project;
+      return { ...project, messages: [] };
+    }
+    case 'message/restore': {
+      if (!Array.isArray(action.messages)) return project;
+      if (action.messages.length === project.messages.length
+        && action.messages.every((message, index) => message === project.messages[index])) return project;
+      return { ...project, messages: action.messages.slice(0, LIMITS.maxMessages) };
     }
     case 'message/reorder': {
       const from = project.messages.findIndex((m) => m.id === action.id);

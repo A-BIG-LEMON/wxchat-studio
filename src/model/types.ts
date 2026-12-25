@@ -304,6 +304,18 @@ interface SentMessageBase extends MessageBase {
 export interface TextMessage extends SentMessageBase {
   kind: 'text';
   text: string;
+  /** Centered WeChat system tip, e.g. a red-packet collection receipt. */
+  notice?: SystemNotice;
+}
+
+export interface SystemNotice {
+  kind: 'redPacketReceived';
+  /** The participant who opened the packet. */
+  actorName: string;
+  /** The participant who sent it. */
+  senderName: string;
+  /** Used to keep a receipt in sync with its originating bubble. */
+  sourceMessageId: string;
 }
 
 export interface ImageMessage extends SentMessageBase {
@@ -332,13 +344,19 @@ export interface VoiceMessage extends SentMessageBase {
 export interface RedPacketMessage extends SentMessageBase {
   kind: 'redPacket';
   greeting: string;
+  /** Absent in older project files; absent means an unopened packet. */
+  status?: FinanceStatus;
 }
 
 export interface TransferMessage extends SentMessageBase {
   kind: 'transfer';
   amount: number;
   note: string;
+  /** Absent in older project files; absent means awaiting payment. */
+  status?: FinanceStatus;
 }
+
+export type FinanceStatus = 'pending' | 'completed';
 
 export interface LocationMessage extends SentMessageBase {
   kind: 'location';

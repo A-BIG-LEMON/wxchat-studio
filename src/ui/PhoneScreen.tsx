@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react';
 import {
   findUser,
@@ -26,19 +26,21 @@ import {
   BackChevron,
   Bolt,
   Close,
+  Copy,
+  EditIcon,
   KeyboardIcon,
   MapPinGlyph,
   MoreDots,
   MuteBell,
   PlusCircleIcon,
   RedPacketGlyph,
-  SignalBars,
   SmileyIcon,
+  Trash,
   TransferGlyph,
   VoiceButtonIcon,
-  VoiceWaveIcon,
-  WifiIcon,
 } from './icons';
+
+export type MessageMenuAction = 'quote' | 'edit' | 'duplicate' | 'delete';
 
 export interface PhoneScreenProps {
   project: Project;
@@ -51,10 +53,24 @@ export interface PhoneScreenProps {
   onVoiceClick?: () => void;
   onEmojiClick?: () => void;
   onPlusClick?: () => void;
+  /** Interactive preview: clicking a chat avatar selects that participant as the next speaker. */
+  onAvatarClick?: (user: User) => void;
+  /** @deprecated Kept only for the archived AppLegacy harness. */
+  onMessageContextMenu?: (message: Message, x: number, y: number) => void;
+  /** The participant currently holding the composer (interactive only). */
+  activeSenderId?: string;
+  /** Interactive preview: write the draft text of the bottom composer. */
+  onComposerChange?: (value: string) => void;
+  /** Interactive preview: send the draft as a text message. */
+  onComposerSend?: () => void;
+  /** Interactive preview: commit an inline bubble edit. Return false to keep editing. */
+  onInlineTextCommit?: (id: string, text: string) => boolean;
   emojiButtonRef?: RefObject<HTMLDivElement | null>;
   emojiOpen?: boolean;
-  /** Interactive preview only: opens the context menu at viewport coordinates. */
-  onMessageContextMenu?: (message: Message, x: number, y: number) => void;
+  /** Interactive preview only: run a message action chosen from the avatar hover menu. */
+  onMessageAction?: (message: Message, action: MessageMenuAction) => void;
+  /** Interactive preview only: switch an official money card between awaiting and received. */
+  onFinanceAction?: (message: RedPacketMessage | TransferMessage) => void;
   /** Interactive preview only: select a message by clicking it in the phone. */
   onMessageClick?: (message: Message) => void;
   /** Interactive preview only: the pending quoted snapshot consumed by the next reply. */
@@ -124,6 +140,108 @@ export function Avatar({ user, interactive = false }: { user: User; interactive?
   );
 }
 
+function QuoteMenuGlyph({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M10.2 6.5H5.8A1.8 1.8 0 0 0 4 8.3v3.4a1.8 1.8 0 0 0 1.8 1.8h2.3c-.2 1.8-1.3 2.9-3 3.5l.8 1.9c3.4-1.1 5.3-3.7 5.3-7.7V8.3a1.8 1.8 0 0 0-1-1.8Zm9.2 0h-4.4A1.8 1.8 0 0 0 13.2 8.3v3.4a1.8 1.8 0 0 0 1.8 1.8h2.2c-.2 1.8-1.3 2.9-3 3.5l.8 1.9c3.4-1.1 5.3-3.7 5.3-7.7V8.3a1.8 1.8 0 0 0-.9-1.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/**
+ * An avatar that still switches the speaker on click, and reveals a compact
+ * message-action card beside itself while hovered (or reached by keyboard).
+ * The card lives inside the phone so its placement always hugs the avatar.
+ */
+function AvatarWithActions({
+  sender,
+  message,
+  current,
+  onAvatarClick,
+  onMessageAction,
+}: {
+  sender: User;
+  message: Message;
+  current: boolean;
+  onAvatarClick: (user: User) => void;
+  onMessageAction: (message: Message, action: MessageMenuAction) => void;
+}) {
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<'down' | 'up'>('down');
+
+  const choosePlacement = () => {
+    const zone = zoneRef.current;
+    const chat = zone?.closest('.pc-chat');
+    if (!zone || !chat) return;
+    const avatar = zone.getBoundingClientRect();
+    const viewport = chat.getBoundingClientRect();
+    // The card is about 152 CSS px tall at phone scale 1; account for a
+    // zoomed preview by deriving the current visual scale from the avatar.
+    const scale = avatar.height > 0 ? avatar.height / 40 : 1;
+    const cardHeight = 156 * scale;
+    const roomBelow = viewport.bottom - avatar.top - 6;
+    setPlacement(roomBelow >= cardHeight ? 'down' : 'up');
+  };
+
+  const act = (action: MessageMenuAction) => (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onMessageAction(message, action);
+  };
+
+  return (
+    <div ref={zoneRef} className="pc-avatar-zone" data-placement={placement} onMouseEnter={choosePlacement}>
+      <button
+        type="button"
+        className={`pc-avatar-hit${current ? ' is-current' : ''}`}
+        data-testid={`row-avatar-${sender.id}`}
+        aria-label={`以${sender.name}的身份发言`}
+        aria-pressed={current}
+        title={`点击切换到 ${sender.name} 发言 · 悬停管理消息`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onAvatarClick(sender);
+        }}
+      >
+        <Avatar user={sender} interactive />
+      </button>
+      <div
+        className="pc-hover-menu message-context-menu"
+        role="menu"
+        aria-label={`${sender.name}的消息操作`}
+        data-testid="message-context-menu"
+        data-message-id={message.id}
+        onClick={(event) => event.stopPropagation()}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        <button type="button" role="menuitem" className="message-context-item is-primary" data-testid="context-quote" onClick={act('quote')}>
+          <QuoteMenuGlyph />
+          <span>引用消息</span>
+        </button>
+        <button type="button" role="menuitem" className="message-context-item" data-testid="context-edit" onClick={act('edit')}>
+          <EditIcon size={15} />
+          <span>编辑消息</span>
+        </button>
+        <button type="button" role="menuitem" className="message-context-item" data-testid="context-duplicate" onClick={act('duplicate')}>
+          <Copy size={15} />
+          <span>复制消息</span>
+        </button>
+        <div className="message-context-divider" />
+        <button type="button" role="menuitem" className="message-context-item is-danger" data-testid="context-delete" onClick={act('delete')}>
+          <Trash size={15} />
+          <span>删除消息</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function StatusBar({ project, interactive, onClick }: { project: Project; interactive: boolean; onClick?: () => void }) {
   const status = project.statusBar;
   const display = project.statusDisplay;
@@ -154,12 +272,28 @@ function StatusBar({ project, interactive, onClick }: { project: Project; intera
       <div className="pc-status-right">
         {status.network === 'wifi' ? (
           <>
-            {display.showSignal && <WifiIcon bars={status.wifiBars} size={18} />}
+            {display.showSignal && (
+              <img
+                className="pc-status-bitmap pc-status-wifi"
+                src={`/wechat-native/status/ios-wifi-${Math.max(1, Math.min(3, status.wifiBars))}-dark.png`}
+                alt=""
+                draggable={false}
+                data-testid="status-signal"
+              />
+            )}
             {display.showNetwork && <span className="pc-network" data-testid="status-network">Wi-Fi</span>}
           </>
         ) : (
           <>
-            {display.showSignal && <SignalBars level={status.signal} />}
+            {display.showSignal && (
+              <img
+                className="pc-status-bitmap pc-status-cellular"
+                src={`/wechat-native/status/ios-single-${Math.max(1, Math.min(4, status.signal))}-dark.png`}
+                alt=""
+                draggable={false}
+                data-testid="status-signal"
+              />
+            )}
             {display.showNetwork && <span className="pc-network" data-testid="status-network">{status.network === '4g' ? '4G' : '5G'}</span>}
           </>
         )}
@@ -208,6 +342,7 @@ function NavBar({
 }) {
   const { chat } = project;
   const unread = chat.showUnread && chat.unreadCount > 0;
+  const displayTitle = groupChatTitle(chat.title, project.users.length);
   return (
     <div className="pc-nav">
       <div className="pc-nav-left" aria-hidden={unread ? undefined : true}>
@@ -219,7 +354,7 @@ function NavBar({
         onClick={interactive ? onTitleClick : undefined}
         title={interactive ? '点击编辑聊天信息' : undefined}
       >
-        {chat.title}
+        {displayTitle}
       </div>
       <div
         className={`pc-nav-right${interactive ? ' is-clickable' : ''}`}
@@ -230,6 +365,16 @@ function NavBar({
       </div>
     </div>
   );
+}
+
+/**
+ * WeChat appends the member count to a group title. Chat titles are stored without
+ * the suffix so adding/removing a participant always shows the current headcount.
+ */
+export function groupChatTitle(title: string, userCount: number): string {
+  const base = title.replace(/\s*[（(]\s*\d+\s*[）)]\s*$/u, '').trimEnd();
+  if (userCount < 3) return base || title;
+  return `${base || '群聊'}（${userCount}）`;
 }
 
 function QuoteStrip({ quote }: { quote: MessageQuote }) {
@@ -270,6 +415,7 @@ function Bubble({
 }) {
   return (
     <div className={`pc-bubble pc-${kind} ${side}${quote ? ' has-quote' : ''}`} style={style}>
+      {(kind === 'text' || kind === 'voice') && <span className={`pc-native-tail is-${side}`} aria-hidden="true" />}
       {quote && <QuoteStrip quote={quote} />}
       {children}
     </div>
@@ -281,14 +427,117 @@ function TextBubble({
   side,
   still,
   exportFrame,
+  editable = false,
+  onCommit,
 }: {
   message: TextMessage;
   side: 'me' | 'other';
   still: boolean;
   exportFrame: number;
+  editable?: boolean;
+  onCommit?: (id: string, text: string) => boolean;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(message.text);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    editor.select();
+  }, [editing]);
+
+  useEffect(() => {
+    if (!editing) setDraft(message.text);
+  }, [message.text, editing]);
+
+  const beginEditing = () => {
+    if (!editable || !onCommit) return;
+    setDraft(message.text);
+    setEditing(true);
+  };
+
+  const commit = () => {
+    if (!editing || !onCommit) return;
+    const next = draft.replace(/\r\n/g, '\n').trim();
+    if (!next) {
+      setDraft(message.text);
+      setEditing(false);
+      return;
+    }
+    if (next === message.text) {
+      setEditing(false);
+      return;
+    }
+    const accepted = onCommit(message.id, next);
+    if (accepted !== false) {
+      setEditing(false);
+    } else {
+      setDraft(message.text);
+      setEditing(false);
+    }
+  };
+
+  const longestLine = Math.max(...draft.split('\n').map((line) => Array.from(line).length), 1);
+  const lineCount = draft.split('\n').length;
+  const editor = (
+    <textarea
+      ref={editorRef}
+      className="pc-inline-editor"
+      data-testid="inline-text-editor"
+      aria-label="编辑消息文字"
+      value={draft}
+      maxLength={2000}
+      rows={Math.min(8, lineCount + Math.floor(Array.from(draft).length / 18))}
+      cols={Math.min(20, Math.max(5, longestLine + 1))}
+      spellCheck={false}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setDraft(message.text);
+          setEditing(false);
+        } else if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          commit();
+        }
+      }}
+    />
+  );
+  if (editing) {
+    return <Bubble side={side} kind="text" quote={message.quote}>{editor}</Bubble>;
+  }
+  const editableProps = editable && onCommit && !message.text.includes('{{wxgf:')
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        title: '点击直接编辑文字',
+        'data-editable': 'true',
+        onClick: (event: MouseEvent<HTMLDivElement>) => {
+          event.stopPropagation();
+          beginEditing();
+        },
+        onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+          if (event.key === 'Enter' || event.key === 'F2') {
+            event.preventDefault();
+            beginEditing();
+          }
+        },
+      }
+    : {};
   if (!message.text.includes('{{wxgf:')) {
-    return <Bubble side={side} kind="text" quote={message.quote}>{message.text}</Bubble>;
+    return (
+      <div className={`pc-bubble-wrap${editable && onCommit ? ' is-editable' : ''}`} {...editableProps}>
+        <Bubble side={side} kind="text" quote={message.quote}>{message.text}</Bubble>
+      </div>
+    );
   }
   const segments = parseInlineWxgf(message.text);
   if (!segments.some((segment) => segment.type === 'wxgf')) {
@@ -393,13 +642,13 @@ function VoiceBubble({ message, side }: { message: VoiceMessage; side: 'me' | 'o
       <div className="pc-voice-inner">
         {side === 'other' ? (
           <>
-            <VoiceWaveIcon direction="left" />
+            <span className={`pc-voice-glyph is-${side}`} aria-hidden="true" />
             <span>{duration}</span>
           </>
         ) : (
           <>
             <span>{duration}</span>
-            <VoiceWaveIcon direction="right" />
+            <span className={`pc-voice-glyph is-${side}`} aria-hidden="true" />
           </>
         )}
       </div>
@@ -407,30 +656,124 @@ function VoiceBubble({ message, side }: { message: VoiceMessage; side: 'me' | 'o
   );
 }
 
-function RedPacketBubble({ message, side }: { message: RedPacketMessage; side: 'me' | 'other' }) {
+function FinanceAction({
+  message,
+  onAction,
+  children,
+}: {
+  message: RedPacketMessage | TransferMessage;
+  onAction?: (message: RedPacketMessage | TransferMessage) => void;
+  children: ReactNode;
+}) {
+  const handled = message.status === 'completed';
+  const interactive = Boolean(onAction);
   return (
-    <Bubble side={side} kind="redpacket" quote={message.quote}>
-      <div className="pc-card-main">
-        <div className="pc-redpacket-greeting">{message.greeting}</div>
-        <RedPacketGlyph size={38} />
-      </div>
-      <div className="pc-card-foot">微信红包</div>
-    </Bubble>
+    <div
+      className={`pc-finance-action${interactive ? ' is-interactive' : ''}`}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      data-testid={interactive ? `finance-toggle-${message.id}` : undefined}
+      aria-label={interactive ? (handled ? '恢复为待收款状态' : '标记为已收款') : undefined}
+      title={interactive ? (handled ? '点击恢复为待领取／待收款' : '点击模拟已领取／已收款') : undefined}
+      onClick={interactive ? (event) => {
+        event.stopPropagation();
+        onAction?.(message);
+      } : undefined}
+      onKeyDown={interactive ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          onAction?.(message);
+        }
+      } : undefined}
+    >
+      {children}
+    </div>
   );
 }
 
-function TransferBubble({ message, side }: { message: TransferMessage; side: 'me' | 'other' }) {
+/** Official-style navy-white receipt marks used on money cards once handled. */
+function FinanceCheckMark() {
   return (
-    <Bubble side={side} kind="transfer" quote={message.quote}>
-      <div className="pc-card-main">
-        <div className="pc-transfer-copy">
-          <div className="pc-transfer-amount">¥{formatMoney(message.amount)}</div>
-          {message.note.trim() && <div className="pc-transfer-note">{message.note}</div>}
+    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+      <circle cx="19" cy="19" r="16.3" stroke="currentColor" strokeWidth="2.5" />
+      <path d="m11.4 19.4 5.2 5.2 10.3-11" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Red envelope glyph for the white-on-orange official money card. */
+function FinanceEnvelopeMark() {
+  return (
+    <svg width="33" height="42" viewBox="0 0 33 42" fill="none" aria-hidden="true">
+      <rect x="1" y="2" width="31" height="38" rx="3.2" fill="#f35c4b" />
+      <path d="M1 5.2A3.2 3.2 0 0 1 4.2 2h23.6A3.2 3.2 0 0 1 31 5.2V18c-3.1 3.3-6.7 5.1-10.8 5.1h-7.4C8.7 23.1 5.1 21.3 2 18V5.2Z" fill="#e84b3e" />
+      <circle cx="16.5" cy="19.1" r="6" fill="#ffd36a" />
+      <path d="M13.6 17.7h5.8M13.8 20.6h5.4M16.5 16.4v7.4M14.1 16.4l2.4 2.3 2.4-2.3" stroke="#d98b24" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function RedPacketBubble({
+  message,
+  side,
+  onFinanceAction,
+}: {
+  message: RedPacketMessage;
+  side: 'me' | 'other';
+  onFinanceAction?: (message: RedPacketMessage | TransferMessage) => void;
+}) {
+  const handled = message.status === 'completed';
+  return (
+    <FinanceAction message={message} onAction={onFinanceAction}>
+      <Bubble side={side} kind="redpacket" quote={message.quote}>
+        <div className={`pc-finance-content is-redpacket${handled ? ' is-handled' : ' is-pending'}`}>
+          <div className="pc-finance-main">
+            {handled
+              ? <span className="pc-finance-mark"><FinanceEnvelopeMark /></span>
+              : <span className="pc-finance-envelope"><FinanceEnvelopeMark /></span>}
+            <div className="pc-finance-copy">
+              <div className="pc-finance-greeting">{message.greeting}</div>
+              {side === 'other' && handled && <div className="pc-finance-status">已领取</div>}
+              {side === 'me' && handled && <div className="pc-finance-status">已领取</div>}
+            </div>
+          </div>
+          <div className="pc-finance-foot">微信红包</div>
         </div>
-        <TransferGlyph size={32} />
-      </div>
-      <div className="pc-card-foot">微信转账</div>
-    </Bubble>
+      </Bubble>
+    </FinanceAction>
+  );
+}
+
+function TransferBubble({
+  message,
+  side,
+  onFinanceAction,
+}: {
+  message: TransferMessage;
+  side: 'me' | 'other';
+  onFinanceAction?: (message: RedPacketMessage | TransferMessage) => void;
+}) {
+  const handled = message.status === 'completed';
+  const status = handled
+    ? side === 'me' ? '已收款' : '已被接收'
+    : side === 'me' ? '你发起了一笔转账' : '待确认收款';
+  return (
+    <FinanceAction message={message} onAction={onFinanceAction}>
+      <Bubble side={side} kind="transfer" quote={message.quote}>
+        <div className={`pc-finance-content is-transfer${handled ? ' is-handled' : ' is-pending'}`}>
+          <div className="pc-finance-main">
+            <span className="pc-finance-mark">{handled ? <FinanceCheckMark /> : <TransferGlyph size={38} />}</span>
+            <div className="pc-finance-copy">
+              <div className="pc-finance-amount">¥{formatMoney(message.amount)}</div>
+              <div className="pc-finance-status">{status}</div>
+              {message.note.trim() && <div className="pc-finance-note">{message.note}</div>}
+            </div>
+          </div>
+          <div className="pc-finance-foot">转账</div>
+        </div>
+      </Bubble>
+    </FinanceAction>
   );
 }
 
@@ -591,16 +934,6 @@ function LocationBubble({ message, side }: { message: LocationMessage; side: 'me
     left: `${(-crop.x * 100) / crop.width}%`,
     top: `${(-crop.y * 100) / crop.height}%`,
   };
-  const markerLabel = loc.markerLabel.trim() || loc.name;
-  const labelWidth = approxLabelWidth(markerLabel);
-  const markerPx = loc.markerX * MAP_VIEW_WIDTH;
-  const labelCenter = Math.min(MAP_VIEW_WIDTH - labelWidth / 2 - 3, Math.max(labelWidth / 2 + 3, markerPx));
-  const labelBelow = loc.markerY < 0.32;
-  const labelStyle: CSSProperties = {
-    width: labelWidth,
-    left: labelCenter - markerPx,
-    ...(labelBelow ? { top: 5 } : { bottom: 37 }),
-  };
   return (
     <Bubble side={side} kind="location" quote={message.quote}>
       <div className="pc-location-head">
@@ -619,10 +952,9 @@ function LocationBubble({ message, side }: { message: LocationMessage; side: 'me
           className="pc-map-marker"
           style={{ left: `${loc.markerX * 100}%`, top: `${loc.markerY * 100}%` }}
         >
-          <span className="pc-map-marker-label" style={labelStyle}>{markerLabel}</span>
           <span className="pc-map-pin"><MapPinGlyph size={27} /></span>
         </div>
-        {!loc.mapImage && <span className="pc-map-caption">示意地图</span>}
+        {!loc.mapImage && <span className="pc-map-caption">腾讯地图</span>}
       </div>
     </Bubble>
   );
@@ -633,16 +965,22 @@ function MessageContent({
   side,
   still,
   exportFrame,
+  editable,
+  onCommit,
+  onFinanceAction,
 }: {
   message: SentMessage;
   side: 'me' | 'other';
   still: boolean;
   exportFrame: number;
+  editable?: boolean;
+  onCommit?: (id: string, text: string) => boolean;
+  onFinanceAction?: (message: RedPacketMessage | TransferMessage) => void;
 }) {
   let body: ReactNode;
   switch (message.kind) {
     case 'text':
-      return <TextBubble message={message} side={side} still={still} exportFrame={exportFrame} />;
+      return <TextBubble message={message} side={side} still={still} exportFrame={exportFrame} editable={editable} onCommit={onCommit} />;
     case 'image':
       body = <ImageBubble message={message} />;
       break;
@@ -652,9 +990,9 @@ function MessageContent({
     case 'voice':
       return <VoiceBubble message={message} side={side} />;
     case 'redPacket':
-      return <RedPacketBubble message={message} side={side} />;
+      return <RedPacketBubble message={message} side={side} onFinanceAction={onFinanceAction} />;
     case 'transfer':
-      return <TransferBubble message={message} side={side} />;
+      return <TransferBubble message={message} side={side} onFinanceAction={onFinanceAction} />;
     case 'location':
       return <LocationBubble message={message} side={side} />;
   }
@@ -683,6 +1021,8 @@ function ChatInputBar({
   quoteReplyText = '',
   onQuoteReplyTextChange,
   onQuoteReplySend,
+  onComposerChange,
+  onComposerSend,
 }: PhoneScreenProps) {
   const { chat } = project;
   const typed = chat.inputMode === 'text';
@@ -739,16 +1079,54 @@ function ChatInputBar({
           className={`pc-input-btn${interactive ? ' is-clickable' : ''}`}
           onClick={interactive ? onVoiceClick : undefined}
           title={interactive ? (typed ? '切换为按住说话样式' : '切换为键盘输入样式') : undefined}
+          data-testid={interactive ? 'phone-input-mode' : undefined}
         >
-          {typed ? <KeyboardIcon size={28} /> : <VoiceButtonIcon size={28} />}
+          {typed ? <VoiceButtonIcon /> : <KeyboardIcon />}
         </div>
-        <div
-          className={`pc-input-box${interactive ? ' is-clickable' : ''}`}
-          onClick={interactive ? onInputClick : undefined}
-          title={interactive ? '点击编辑输入框显示文字' : undefined}
-        >
-          <span className={`pc-input-text${typed ? ' typed' : ' muted'}`}>{chat.inputText}</span>
-        </div>
+        {interactive && typed ? (
+          <div className="pc-input-box has-input">
+            <input
+              type="text"
+              className="pc-composer-input"
+              data-testid="phone-composer-input"
+              aria-label="聊天输入框"
+              placeholder="发消息…"
+              value={chat.inputText}
+              maxLength={2000}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => onComposerChange?.(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (chat.inputText.trim()) onComposerSend?.();
+                }
+              }}
+            />
+            {chat.inputText.trim().length > 0 && (
+              <button
+                type="button"
+                className="pc-composer-send"
+                data-testid="phone-composer-send"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onComposerSend?.()}
+              >
+                发送
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            className={`pc-input-box${interactive ? ' is-clickable' : ''}`}
+            onClick={interactive ? onInputClick : undefined}
+            title={interactive ? '切换为键盘输入后即可打字发消息' : undefined}
+          >
+            <span className={`pc-input-text${typed ? ' typed' : ' muted'}`}>
+              {typed ? (interactive ? '切换为键盘输入后即可打字' : (chat.inputText || '发消息…')) : '按住 说话'}
+            </span>
+          </div>
+        )}
         <div
           ref={emojiButtonRef}
           className={`pc-input-btn pc-emoji-trigger${interactive ? ' is-clickable' : ''}${emojiOpen ? ' is-active' : ''}`}
@@ -763,9 +1141,12 @@ function ChatInputBar({
           <SmileyIcon size={28} />
         </div>
         <div
-          className={`pc-input-btn${interactive ? ' is-clickable' : ''}`}
+          className={`pc-input-btn pc-plus-trigger${interactive ? ' is-clickable' : ''}`}
           onClick={interactive ? onPlusClick : undefined}
-          title={interactive ? '聚焦左侧消息编辑区' : undefined}
+          title={interactive ? '打开更多功能：图片、表情、角色与设置' : undefined}
+          role={interactive ? 'button' : undefined}
+          aria-label={interactive ? '打开更多功能' : undefined}
+          data-testid={interactive ? 'phone-plus-button' : undefined}
         >
           <PlusCircleIcon size={28} />
         </div>
@@ -824,6 +1205,12 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
   const still = Boolean(props.exportStill);
   const wxgfExportFrame = project.wxgfExportFrame;
   const rows = buildChatRows(project.messages);
+  const chatRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!interactive) return;
+    const scroller = chatRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [interactive, project.messages.length, project.users.length]);
   const backgroundStyle = project.appearance.background
     ? {
         backgroundImage: `url("${project.appearance.background}")`,
@@ -836,14 +1223,6 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
   const markerPosition = markPositionOf(project);
   const markerAtTop = markerPosition.startsWith('top');
   const lastMessageId = [...rows].reverse().find((row) => row.message.kind !== 'time')?.message.id;
-  const openMessageMenu = interactive && props.onMessageContextMenu
-    ? (message: Message, event: MouseEvent) => {
-        event.preventDefault();
-        event.stopPropagation();
-        props.onMessageContextMenu?.(message, event.clientX, event.clientY);
-      }
-    : undefined;
-
   return (
     <div
       className={`phone-screen${interactive ? ' is-interactive' : ''}`}
@@ -862,7 +1241,7 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
           onMoreClick={props.onMoreClick}
         />
       </div>
-      <div className={`pc-chat${project.appearance.background ? ' has-background' : ''}`}>
+      <div ref={chatRef} className={`pc-chat${project.appearance.background ? ' has-background' : ''}`} data-testid={interactive ? 'phone-chat-scroll' : undefined}>
         {backgroundStyle && <div className="pc-chat-background" data-testid="chat-background-layer" style={backgroundStyle} aria-hidden="true" />}
         <div className="pc-chat-inner">
           {markerAtTop && <SimulationMark project={project} position={markerPosition} />}
@@ -870,9 +1249,19 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
             if (message.kind === 'time') {
               return (
                 <div className="pc-time-row" key={message.id} data-message-id={message.id} data-kind="time">
-                  <span onContextMenu={openMessageMenu ? (event) => openMessageMenu(message, event) : undefined}>
-                    {message.text}
-                  </span>
+                  <span>{message.text}</span>
+                </div>
+              );
+            }
+            if (message.kind === 'text' && message.notice?.kind === 'redPacketReceived') {
+              return (
+                <div className="pc-system-notice" key={message.id} data-testid="system-notice" data-message-id={message.id}>
+                  <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true">
+                    <rect x="1.2" y="2" width="15.6" height="14" rx="2.3" fill="#ed4a43" />
+                    <path d="M1.2 4.3A2.3 2.3 0 0 1 3.5 2h11A2.3 2.3 0 0 1 16.8 4.3v2.2c-2 2.1-4.3 3.1-6.8 3.1H8c-2.5 0-4.8-1-6.8-3.1V4.3Z" fill="#d93d39" />
+                    <circle cx="9" cy="8.3" r="2.6" fill="#ffd36a" />
+                  </svg>
+                  <span>你领取了<span className="pc-system-notice-name">{message.notice.senderName}</span>的红包</span>
                 </div>
               );
             }
@@ -897,10 +1286,57 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
                     if ((event.target as HTMLElement).closest('button, input, textarea, select, audio')) return;
                     props.onMessageClick?.(message);
                   }}
-                  onContextMenu={openMessageMenu ? (event) => openMessageMenu(message, event) : undefined}
                 >
-                  <Avatar user={sender} interactive={interactive} />
-                  <MessageContent message={message} side={side} still={still} exportFrame={wxgfExportFrame} />
+                  {interactive && props.onAvatarClick && props.onMessageAction ? (
+                    <AvatarWithActions
+                      sender={sender}
+                      message={message}
+                      current={props.activeSenderId === sender.id}
+                      onAvatarClick={props.onAvatarClick}
+                      onMessageAction={props.onMessageAction}
+                    />
+                  ) : interactive && props.onAvatarClick ? (
+                    <button
+                      type="button"
+                      className={`pc-avatar-hit${props.activeSenderId === sender.id ? ' is-current' : ''}`}
+                      data-testid={`row-avatar-${sender.id}`}
+                      aria-label={`以${sender.name}的身份发言`}
+                      aria-pressed={props.activeSenderId === sender.id}
+                      title={`点击切换到 ${sender.name} 发言`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        props.onAvatarClick?.(sender);
+                      }}
+                    >
+                      <Avatar user={sender} interactive />
+                    </button>
+                  ) : (
+                    <Avatar user={sender} interactive={interactive} />
+                  )}
+                  {side === 'other' && project.users.length >= 3 ? (
+                    <div className="pc-message-stack">
+                      <span className="pc-sender-name" data-testid="group-sender-name">{sender.name}</span>
+                      <MessageContent
+                        message={message}
+                        side={side}
+                        still={still}
+                        exportFrame={wxgfExportFrame}
+                        editable={interactive}
+                        onCommit={props.onInlineTextCommit}
+                        onFinanceAction={interactive ? props.onFinanceAction : undefined}
+                      />
+                    </div>
+                  ) : (
+                    <MessageContent
+                      message={message}
+                      side={side}
+                      still={still}
+                      exportFrame={wxgfExportFrame}
+                      editable={interactive}
+                      onCommit={props.onInlineTextCommit}
+                      onFinanceAction={interactive ? props.onFinanceAction : undefined}
+                    />
+                  )}
                 </div>
               </div>
             );
@@ -908,7 +1344,7 @@ const PhoneScreenBody = memo(function PhoneScreen(props: PhoneScreenBodyProps) {
           {interactive && project.messages.length === 0 && (
             <div className="pc-empty-hint">
               <strong>还没有消息</strong>
-              <span>在左侧添加文字、图片、表情或位置，预览会实时更新。</span>
+              <span>点底部输入框直接发消息，点 ＋ 可添加图片、表情或切换角色。</span>
             </div>
           )}
           {!markerAtTop && <SimulationMark project={project} position={markerPosition} />}

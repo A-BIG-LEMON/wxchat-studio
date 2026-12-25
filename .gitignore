@@ -19,6 +19,11 @@ playwright-report/
 *.log
 release/
 
+# Official reference packages and extracted decompiler trees stay local only
+安装包/
+*.ipa
+*.apk
+
 # Local machine state and editor files
 .env
 .env.*

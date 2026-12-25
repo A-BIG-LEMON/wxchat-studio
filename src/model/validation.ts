@@ -392,7 +392,20 @@ function normalizeMessages(value: unknown, users: User[]): Message[] {
     if (!userIds.has(senderId)) throw new ProjectValidationError(`${path}.senderId`, '发送人不存在');
     switch (kind) {
       case 'text':
-        return { id, kind, senderId, time, text: text(m.text, `${path}.text`, { min: 1, max: LIMITS.maxMessageText }) };
+        {
+          const base = { id, kind, senderId, time, text: text(m.text, `${path}.text`, { min: 1, max: LIMITS.maxMessageText }) };
+          if (m.notice === undefined) return base;
+          const notice = record(m.notice, `${path}.notice`);
+          return {
+            ...base,
+            notice: {
+              kind: choose(notice.kind, `${path}.notice.kind`, ['redPacketReceived'] as const),
+              actorName: text(notice.actorName, `${path}.notice.actorName`, { min: 1, max: 40 }),
+              senderName: text(notice.senderName, `${path}.notice.senderName`, { min: 1, max: 40 }),
+              sourceMessageId: text(notice.sourceMessageId, `${path}.notice.sourceMessageId`, { min: 1, max: 160 }),
+            },
+          };
+        }
       case 'image':
         return {
           id,
@@ -446,7 +459,11 @@ function normalizeMessages(value: unknown, users: User[]): Message[] {
       case 'voice':
         return { id, kind, senderId, time, duration: integer(m.duration, `${path}.duration`, 1, 60) };
       case 'redPacket':
-        return { id, kind, senderId, time, greeting: text(m.greeting, `${path}.greeting`, { min: 1, max: 80, trimmed: true }) };
+        return {
+          id, kind, senderId, time,
+          greeting: text(m.greeting, `${path}.greeting`, { min: 1, max: 80, trimmed: true }),
+          ...(m.status === undefined ? {} : { status: choose(m.status, `${path}.status`, ['pending', 'completed'] as const) }),
+        };
       case 'transfer':
         return {
           id,
@@ -455,6 +472,7 @@ function normalizeMessages(value: unknown, users: User[]): Message[] {
           time,
           amount: Math.round(finiteNumber(m.amount, `${path}.amount`, 0.01, 200000) * 100) / 100,
           note: text(m.note, `${path}.note`, { max: 80 }),
+          ...(m.status === undefined ? {} : { status: choose(m.status, `${path}.status`, ['pending', 'completed'] as const) }),
         };
       case 'location':
         return { id, kind, senderId, time, location: normalizeLocation(m.location, `${path}.location`) };

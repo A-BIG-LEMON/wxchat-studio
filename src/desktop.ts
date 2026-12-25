@@ -17,8 +17,35 @@ export interface SavedFileResult {
   fileName: string;
 }
 
+export interface StorageInfo {
+  root: string;
+  projectsDir: string;
+  exportsDir: string;
+  runtimeDir: string;
+  portable: boolean;
+  fallbackReason: string | null;
+}
+
+let storageInfoRequest: Promise<StorageInfo> | null = null;
+
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+/** Resolved by the desktop host: one `data` folder beside the executable. */
+export function getStorageInfo(): Promise<StorageInfo> {
+  if (!isTauriRuntime()) return Promise.reject(new Error('仅在桌面程序中可用'));
+  if (!storageInfoRequest) {
+    storageInfoRequest = invoke<StorageInfo>('storage_info').catch((error) => {
+      storageInfoRequest = null;
+      throw error;
+    });
+  }
+  return storageInfoRequest;
+}
+
+function insideDirectory(directory: string, fileName: string): string {
+  return `${directory.replace(/[\\/]+$/, '')}\\${fileName}`;
 }
 
 export function baseName(path: string): string {
@@ -66,8 +93,10 @@ function inputFile(accept: string): Promise<File | null> {
 
 export async function openProjectFileDialog(): Promise<OpenedProjectFile | null> {
   if (isTauriRuntime()) {
+    const storage = await getStorageInfo();
     const picked = await open({
       title: '打开微聊工坊项目',
+      defaultPath: storage.projectsDir,
       multiple: false,
       directory: false,
       filters: [{ name: '微聊工坊项目 (*.wxchat)', extensions: ['wxchat'] }],
@@ -91,10 +120,15 @@ export async function persistProjectFile(
     let path: string;
     if (existingPath && !saveAs) {
       path = existingPath;
+    } else if (!saveAs) {
+      // First Save of a new canvas: quietly park it in data/projects, using a
+      // collision-free name. Explicit "Save As" below remains free-choice.
+      path = await invoke<string>('allocate_project_path', { suggestedName });
     } else {
+      const storage = await getStorageInfo();
       const picked = await save({
-        title: saveAs ? '项目另存为' : '保存微聊工坊项目',
-        defaultPath: suggestedName,
+        title: '项目另存为',
+        defaultPath: insideDirectory(storage.projectsDir, suggestedName),
         filters: [{ name: '微聊工坊项目 (*.wxchat)', extensions: ['wxchat'] }],
       });
       if (!picked) return null;
@@ -119,9 +153,10 @@ export async function persistPngFile(
 ): Promise<SavedFileResult | null> {
   const suggestedName = pngFileName(projectName);
   if (isTauriRuntime()) {
+    const storage = await getStorageInfo();
     const picked = await save({
       title: '导出微信聊天 PNG',
-      defaultPath: suggestedName,
+      defaultPath: insideDirectory(storage.exportsDir, suggestedName),
       filters: [{ name: 'PNG 图片 (*.png)', extensions: ['png'] }],
     });
     if (!picked) return null;

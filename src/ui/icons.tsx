@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 
 export interface IconProps {
   size?: number;
@@ -54,16 +54,20 @@ export function MoreDots(p: IconProps) {
 }
 
 export function MuteBell({ size = 15, className }: IconProps) {
+  const cutoutId = `pc-mute-bell-${useId().replace(/:/g, '')}`;
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4.1 13.8h11.8c-.9-1-1.2-2-1.2-3.8 0-2.6-1.3-5-4.7-5s-4.7 2.4-4.7 5c0 1.8-.3 2.8-1.2 3.8Z"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-      <path d="M8.1 15.6a1.95 1.95 0 0 0 3.8 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="m4 3 12 14" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <defs>
+        <mask id={cutoutId} maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+          <rect width="20" height="20" fill="#fff" />
+          <path d="M3.1 2.4 16.9 17.6" stroke="#000" strokeWidth="4.3" strokeLinecap="round" />
+        </mask>
+      </defs>
+      <g fill="currentColor" mask={`url(#${cutoutId})`}>
+        <path d="M10 1.75c-.69 0-1.25.56-1.25 1.25 0 .14.025.275.07.405C6.77 4.0 5.35 5.86 5.35 8.35c0 2.34-.37 3.82-.97 4.82-.39.65.08 1.48.85 1.48h9.54c.77 0 1.24-.83.85-1.48-.6-1-.97-2.48-.97-4.82 0-2.49-1.42-4.35-3.47-4.945A1.25 1.25 0 0 0 10 1.75Z" />
+        <path d="M8.02 15.42a2.06 2.06 0 0 0 3.96 0H8.02Z" />
+      </g>
+      <path d="M3.1 2.4 16.9 17.6" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
     </svg>
   );
 }
@@ -98,42 +102,77 @@ export function WifiIcon({ bars, size = 19, className }: { bars: number; size?: 
   );
 }
 
+/**
+ * Native chat-toolbar glyphs decoded from the authorized IPA's Assets.car.
+ * These are the catalog's own @3x renditions (SwitchToVoice / ToolViewKeyboard),
+ * not SVG approximations. The keyboard has a separate white-on-transparent
+ * rendition for dark mode; CSS selects it using the phone's theme attribute.
+ */
+const WECHAT_NATIVE_ICONS = '/wechat-native';
+
 export function VoiceButtonIcon({ size = 28, className }: IconProps) {
+  const classes = ['wechat-native-icon', 'wechat-native-voice', className].filter(Boolean).join(' ');
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-      <circle cx="14" cy="14" r="12.2" stroke="currentColor" strokeWidth="1.65" />
-      <path d="M8.8 11.3a2.1 2.1 0 0 1 2.1 2.1v1.2h-4.2v-1.2a2.1 2.1 0 0 1 2.1-2.1Z" fill="currentColor" stroke="currentColor" strokeWidth="1.1" />
-      <path d="M11 11.7a6 6 0 0 1 5.2 5.8M11 8.5a9.3 9.3 0 0 1 8.7 9.3" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
-    </svg>
+    <img
+      src={`${WECHAT_NATIVE_ICONS}/SwitchToVoice@3x.png`}
+      width={size}
+      height={size}
+      className={classes}
+      draggable={false}
+      alt=""
+      aria-hidden="true"
+      data-wechat-rendition="SwitchToVoice@3x"
+    />
   );
 }
 
-export function KeyboardIcon({ size = 28, className }: IconProps) {
+export function KeyboardIcon({ size = 35, className }: IconProps) {
+  const classes = ['wechat-native-icon', 'wechat-native-keyboard', className].filter(Boolean).join(' ');
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-      <circle cx="14" cy="14" r="12.2" stroke="currentColor" strokeWidth="1.65" />
-      <rect x="7" y="9.2" width="14" height="9.5" rx="1.8" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M9.5 12.2h.2m3-.0h.2m3 0h.2m2.9 0h.2M9.5 14.7h.2m1.5 0h.2m3.1 0h.2m3.1 0h.2M11 17h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
+    <span className={classes} style={{ width: size, height: size }} aria-hidden="true">
+      <img
+        src={`${WECHAT_NATIVE_ICONS}/ToolViewKeyboard@3x.png`}
+        width={size}
+        height={size}
+        className="wechat-native-keyboard-light"
+        draggable={false}
+        alt=""
+        data-wechat-rendition="ToolViewKeyboard@3x"
+      />
+      <img
+        src={`${WECHAT_NATIVE_ICONS}/ToolViewKeyboard_dark@3x.png`}
+        width={size}
+        height={size}
+        className="wechat-native-keyboard-dark"
+        draggable={false}
+        alt=""
+        data-wechat-rendition="ToolViewKeyboard_dark@3x"
+      />
+    </span>
   );
 }
 
+/**
+ * The iOS catalog calls the toolbar smiley/plus through internal glyphs and
+ * does not export them as PNG renditions. These two symbols use the original
+ * vector geometry from the authorized WeChat APK instead:
+ *   res/drawable/smile_regular.xml        (24dp, viewport 24)
+ *   res/drawable/plus_circle_regular.xml (24dp, viewport 24)
+ * Only the paint is bound to currentColor so light/dark phone styles apply.
+ * Keep the path data verbatim; do not replace it with a traced approximation.
+ */
 export function SmileyIcon({ size = 28, className }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-      <circle cx="14" cy="14" r="12.2" stroke="currentColor" strokeWidth="1.65" />
-      <circle cx="10.2" cy="11.8" r="1.35" fill="currentColor" />
-      <circle cx="17.8" cy="11.8" r="1.35" fill="currentColor" />
-      <path d="M8.8 16.2c1 2.3 2.8 3.5 5.2 3.5s4.2-1.2 5.2-3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" data-wechat-vector="smile_regular">
+      <path fillRule="evenodd" clipRule="evenodd" d="M12,2C17.523,2 22,6.477 22,12S17.523,22 12,22 2,17.523 2,12 6.477,2 12,2M12,3.2C7.14,3.2 3.2,7.14 3.2,12S7.14,20.8 12,20.8 20.8,16.86 20.8,12 16.86,3.2 12,3.2M8.5,10.5C9.328,10.5 10,9.828 10,9S9.328,7.5 8.5,7.5 7,8.172 7,9 7.672,10.5 8.5,10.5M15.5,10.5C16.328,10.5 17,9.828 17,9S16.328,7.5 15.5,7.5 14,8.172 14,9 14.672,10.5 15.5,10.5M12,18.5C15.314,18.5 18,15.814 18,12.5H6L6.004,12.725C6.122,15.934 8.762,18.5 12,18.5M7.352,13.7H16.648L16.576,13.953C15.96,15.894 14.144,17.3 12,17.3L11.78,17.295C9.662,17.199 7.894,15.729 7.363,13.747z" />
     </svg>
   );
 }
 
 export function PlusCircleIcon({ size = 28, className }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-      <circle cx="14" cy="14" r="12.2" stroke="currentColor" strokeWidth="1.65" />
-      <path d="M14 8.2v11.6M8.2 14h11.6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" data-wechat-vector="plus_circle_regular">
+      <path d="M2,12C2,17.523 6.477,22 12,22S22,17.523 22,12 17.523,2 12,2 2,6.477 2,12M20.8,12C20.8,16.86 16.86,20.8 12,20.8S3.2,16.86 3.2,12 7.14,3.2 12,3.2 20.8,7.14 20.8,12M17,11.4V12.6H12.6V17H11.4V12.6H7V11.4H11.4V7H12.6V11.4z" />
     </svg>
   );
 }
